@@ -52,11 +52,16 @@ def main() -> None:
     target = pick_output_folder() / "entry.txt"
     target.write_text(ENTRY_LINE, encoding="utf-8", newline="")
     # Read back what landed on disk and confirm it is exactly the line.
-    assert target.read_text(encoding="utf-8") == ENTRY_LINE
-    assert 1 <= len(target.read_text(encoding="utf-8")) <= 200
-    # Byte-exact: the file must hold the line and nothing else — no
-    # trailing newline, no BOM, no padding.
-    assert target.stat().st_size == len(ENTRY_LINE.encode("utf-8"))
+    # One read, checked twice over: as text (must equal the line) and as
+    # raw bytes (must be the line's UTF-8 bytes and nothing else — no
+    # trailing newline, no BOM, no padding).
+    written = target.read_text(encoding="utf-8")
+    assert written == ENTRY_LINE
+    assert 1 <= len(written) <= 200
+    raw = target.read_bytes()
+    assert raw == ENTRY_LINE.encode("utf-8"), "entry.txt must hold the line and nothing else"
+    assert not raw.startswith(b"\xef\xbb\xbf"), "entry.txt must not start with a BOM"
+    assert not raw.endswith(b"\n"), "entry.txt must not end with a newline"
 
 
 if __name__ == "__main__":
